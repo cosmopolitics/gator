@@ -40,7 +40,9 @@ func main() {
 	}
 	cmds.register("login", handler_login)
 	cmds.register("register", handler_register)
-	cmds.register("reset", hander_reset)
+	cmds.register("reset", handler_reset)
+	cmds.register("users", handler_users)
+	cmds.register("agg", handler_aggregate)
 
 	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
 	if err != nil {

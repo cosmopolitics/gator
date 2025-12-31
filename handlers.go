@@ -27,7 +27,7 @@ func handler_login(s *state, cmd command) error {
 	}
 
 	s.cfg.SetUser(cmd.params[0])
-	fmt.Printf("username successfully set to %s", cmd.params[0])
+	fmt.Printf("username successfully set to %s\n", cmd.params[0])
 
 	return nil
 }
@@ -67,11 +67,38 @@ func handler_register(s *state, cmd command) error {
 	return nil
 }
 
-func hander_reset(s *state, cmd command) error {
+func handler_reset(s *state, cmd command) error {
 	err := s.db.FullDBReset(context.Background())
 	if err != nil {
 		return fmt.Errorf("failed reset: %s", err)
 	}
+
+	return nil
+}
+
+func handler_users(s *state, cmd command) error {
+	names, err := s.db.GetNames(context.Background())
+	if err != nil {
+		return err
+	}
+
+	for _, name := range names {
+		if name == s.cfg.Current_user_name {
+			fmt.Println(name + " (current)")
+			continue
+		}
+		fmt.Println(name)
+	}
+	return nil
+}
+
+func handler_aggregate(s *state, cmd command) error {
+	const furl = "https://www.wagslane.dev/index.xml"
+	rss, err := fetchFeed(context.Background(), furl)
+	if err != nil {
+		return err
+	}
+	fmt.Println(*rss)
 
 	return nil
 }
