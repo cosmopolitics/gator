@@ -1,14 +1,13 @@
 package main
 
 import (
-	"fmt"
-	"os"
-
 	"github.com/cosmopolitics/rss_aggregator/internal/config"
+	"github.com/cosmopolitics/rss_aggregator/internal/database"
 )
 
 type state struct {
 	cfg *config.Config
+	db  *database.Queries
 }
 
 type command struct {
@@ -32,13 +31,3 @@ func (c *commands) register(name string, f func(s *state, cmd command) error) {
 	c.cmds[name] = f
 }
 
-func handler_login(s *state, cmd command) error {
-	if len(cmd.params) < 1 {
-		fmt.Println("login expects a username")
-		os.Exit(1)
-	}
-	s.cfg.SetUser(cmd.params[0])
-	fmt.Printf("username successfully set to %s", cmd.params[0])
-
-	return nil
-}

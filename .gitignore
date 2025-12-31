@@ -1,2 +1,3 @@
 .direnv
 rss_aggregator
+internal/database/

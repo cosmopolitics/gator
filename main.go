@@ -1,30 +1,52 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 
 	"github.com/cosmopolitics/rss_aggregator/internal/config"
+	"github.com/cosmopolitics/rss_aggregator/internal/database"
 )
 
+
 func main() {
-	s := &state{&config.Config{}}
+	// init state
+	s := &state{
+		&config.Config{},
+		&database.Queries{},
+	}
+
 	err := config.Read(s.cfg)
 	if err != nil {
 		fmt.Println(err)
 	}
+	// connect
+	db, err := sql.Open("postgres", s.cfg.Db_url)
+	if err != nil {
+		fmt.Printf("failed to connect to db: %s\n", err)
+		os.Exit(1)
+	}
+	s.db = database.New(db)
 
+	// command
 	if len(os.Args) < 2 {
 		fmt.Println("Error: no command supplied")
 		os.Exit(1)
 	}
 
 	cmds := commands{
-		cmds: map[string]func(s *state, cmd command) error{
-			"login": handler_login,
-		},
+		cmds: make(map[string]func(*state, command) error),
 	}
-	cmds.run(s, command{os.Args[1], os.Args[2:]})
+	cmds.register("login", handler_login)
+	cmds.register("register", handler_register)
+	cmds.register("reset", hander_reset)
+
+	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
+	if err != nil {
+		fmt.Printf("failed to execute command: %s\n", err)
+		os.Exit(1)
+	}
 
 	os.Exit(0)
 }
