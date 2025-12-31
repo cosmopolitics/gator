@@ -18,13 +18,16 @@
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             go
-            sqlite
-            gopls
             bootdev-cli
+            gopls
+
+            sqls
+            postgresql
+            goose
           ];
         };
+
         formatter = pkgs.alejandra;
       }
     );
 }
-
