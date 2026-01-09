@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/cosmopolitics/rss_aggregator/internal/config"
 	"github.com/cosmopolitics/rss_aggregator/internal/database"
 )
@@ -20,9 +22,13 @@ type commands struct {
 }
 
 func (c *commands) run(s *state, cmd command) error {
-	err := c.cmds[cmd.name](s, cmd)
-	if err != nil {
-		return err
+	if _, exists := c.cmds[cmd.name]; exists {
+		err := c.cmds[cmd.name](s, cmd)
+		if err != nil {
+			return err
+		}
+	} else {
+		return fmt.Errorf("Command doesnt exit")
 	}
 	return nil
 }
@@ -30,4 +36,3 @@ func (c *commands) run(s *state, cmd command) error {
 func (c *commands) register(name string, f func(s *state, cmd command) error) {
 	c.cmds[name] = f
 }
-

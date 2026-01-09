@@ -43,6 +43,8 @@ func main() {
 	cmds.register("reset", handler_reset)
 	cmds.register("users", handler_users)
 	cmds.register("agg", handler_aggregate)
+	cmds.register("addfeed", handler_addfeed)
+	cmds.register("feeds", handler_feeds)
 
 	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
 	if err != nil {

@@ -12,6 +12,11 @@ returning *;
 select name
   from users;
 
+-- name: GetsIDbyName :one
+select id
+  from users 
+  where name = $1;
+
 -- name: FullDBReset :exec
 delete from users;
 

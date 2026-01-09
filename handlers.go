@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/cosmopolitics/rss_aggregator/internal/database"
@@ -100,5 +101,57 @@ func handler_aggregate(s *state, cmd command) error {
 	}
 	fmt.Println(*rss)
 
+	return nil
+}
+
+func handler_addfeed(s *state, cmd command) error {
+	if len(cmd.params) < 2 {
+		return fmt.Errorf("addfeed needs a name string then a url string")
+	}
+	url := cmd.params[1]
+	name := cmd.params[0]
+	if strings.Contains(name, ".") && !strings.Contains(url, ".") {
+		url = cmd.params[0]
+		name = cmd.params[1]
+	}
+	id, err := s.db.GetsIDbyName(context.Background(), s.cfg.Current_user_name)
+	if err != nil {
+		return fmt.Errorf("failed to fetch current users id: %s", err)
+	}
+
+	feed_entry, err := s.db.CreateFeed(context.Background(), database.CreateFeedParams{
+		ID:     uuid.New(),
+		Name:   name,
+		Url:    url,
+		UserID: id,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to add feed to db ;-; :: %s", err)
+	}
+
+	feed, err := fetchFeed(context.Background(), feed_entry.Url)
+	if err != nil {
+		return fmt.Errorf("failed to add fetch ;-;")
+	}
+	fmt.Println(feed.Channel)
+
+	return nil
+}
+
+func handler_feeds(s *state, cmd command) error {
+	data, err := s.db.GetFeeds(context.Background())
+	if err != nil {
+		return err
+	}
+	for _, d := range data {
+		fmt.Println(d.FeedName)
+		fmt.Println(d.Url)
+		fmt.Println(d.UserName.String)
+	}
+
+	return nil
+}
+
+func handler_follow(s *state, cmd command) error {
 	return nil
 }
