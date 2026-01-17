@@ -46,6 +46,7 @@ func main() {
 	cmds.register("addfeed", middlewareLoggedIn(handler_addfeed))
 	cmds.register("follow", middlewareLoggedIn(handler_follow))
 	cmds.register("following", middlewareLoggedIn(handler_following))
+	cmds.register("unfollow", middlewareLoggedIn(handler_unfollow))
 
 	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
 	if err != nil {

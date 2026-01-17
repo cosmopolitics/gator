@@ -218,3 +218,25 @@ func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) 
 		return nil
 	}
 }
+
+func handler_unfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.params) > 1 {
+		return fmt.Errorf("too many paramaters, usage: unfollow \"<feed url>\"")
+	}
+
+	feed, err := s.db.GetFeedByUrl(context.Background(), cmd.params[0])
+	if err != nil {
+		return fmt.Errorf("failed to index feed by url: %s", err)
+	}
+
+	err = s.db.Unfollow(context.Background(),
+		database.UnfollowParams{
+			FeedID: feed.ID,
+			UserID: user.ID,
+		})
+	if err != nil {
+		return fmt.Errorf("failed to unfollow: %s", err)
+	}
+	
+	return nil
+}
