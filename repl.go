@@ -28,7 +28,7 @@ func (c *commands) run(s *state, cmd command) error {
 			return err
 		}
 	} else {
-		return fmt.Errorf("Command doesnt exit")
+		return fmt.Errorf("Command doesnt exist")
 	}
 	return nil
 }
@@ -36,3 +36,4 @@ func (c *commands) run(s *state, cmd command) error {
 func (c *commands) register(name string, f func(s *state, cmd command) error) {
 	c.cmds[name] = f
 }
+

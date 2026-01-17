@@ -24,6 +24,7 @@
             sqls
             postgresql
             goose
+            sleek
           ];
         };
 

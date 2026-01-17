@@ -15,3 +15,7 @@ select f.url, f.name as feed_name, u.name as user_name
   on f.user_id = u.id;
 
 
+-- name: GetFeedByUrl :one
+select f.id, f.url, f.name
+  from feeds f
+  where f.url = $1;

@@ -1,4 +1,4 @@
-package main
+package main   
 
 import (
 	"database/sql"
@@ -8,7 +8,6 @@ import (
 	"github.com/cosmopolitics/rss_aggregator/internal/config"
 	"github.com/cosmopolitics/rss_aggregator/internal/database"
 )
-
 
 func main() {
 	// init state
@@ -43,8 +42,10 @@ func main() {
 	cmds.register("reset", handler_reset)
 	cmds.register("users", handler_users)
 	cmds.register("agg", handler_aggregate)
-	cmds.register("addfeed", handler_addfeed)
 	cmds.register("feeds", handler_feeds)
+	cmds.register("addfeed", middlewareLoggedIn(handler_addfeed))
+	cmds.register("follow", middlewareLoggedIn(handler_follow))
+	cmds.register("following", middlewareLoggedIn(handler_following))
 
 	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
 	if err != nil {

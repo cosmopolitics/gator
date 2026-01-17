@@ -104,7 +104,7 @@ func handler_aggregate(s *state, cmd command) error {
 	return nil
 }
 
-func handler_addfeed(s *state, cmd command) error {
+func handler_addfeed(s *state, cmd command, user database.User) error {
 	if len(cmd.params) < 2 {
 		return fmt.Errorf("addfeed needs a name string then a url string")
 	}
@@ -114,26 +114,34 @@ func handler_addfeed(s *state, cmd command) error {
 		url = cmd.params[0]
 		name = cmd.params[1]
 	}
-	id, err := s.db.GetsIDbyName(context.Background(), s.cfg.Current_user_name)
-	if err != nil {
-		return fmt.Errorf("failed to fetch current users id: %s", err)
-	}
 
-	feed_entry, err := s.db.CreateFeed(context.Background(), database.CreateFeedParams{
+	feed, err := s.db.CreateFeed(context.Background(), database.CreateFeedParams{
 		ID:     uuid.New(),
 		Name:   name,
 		Url:    url,
-		UserID: id,
+		UserID: user.ID,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to add feed to db ;-; :: %s", err)
 	}
 
-	feed, err := fetchFeed(context.Background(), feed_entry.Url)
+		_, err = s.db.AddToFollowingTable(context.Background(), 
+		database.AddToFollowingTableParams{
+			ID:        uuid.New(),
+			CreatedAt: time.Now().UTC(),
+			UpdatedAt: time.Now().UTC(),
+			UserID:    user.ID,
+			FeedID:    feed.ID,
+		})
+	if err != nil {
+		return fmt.Errorf("couldn't create feed follow: %w", err)
+	}
+
+	feed_post, err := fetchFeed(context.Background(), feed.Url)
 	if err != nil {
 		return fmt.Errorf("failed to add fetch ;-;")
 	}
-	fmt.Println(feed.Channel)
+	fmt.Println(feed_post.Channel)
 
 	return nil
 }
@@ -152,6 +160,61 @@ func handler_feeds(s *state, cmd command) error {
 	return nil
 }
 
-func handler_follow(s *state, cmd command) error {
+func printFeedFollow(username, feedname string) {
+	fmt.Printf("* User:          %s\n", username)
+	fmt.Printf("* Feed:          %s\n", feedname)
+}
+
+func handler_follow(s *state, cmd command, user database.User) error {
+	if len(cmd.params) != 1 {
+		return fmt.Errorf("usage: %s <feed_url>", cmd.name)
+	}
+
+	feed, err := s.db.GetFeedByUrl(context.Background(), cmd.params[0])
+	if err != nil {
+		return fmt.Errorf("couldn't get feed: %w", err)
+	}
+
+	ffRow, err := s.db.AddToFollowingTable(context.Background(), 
+		database.AddToFollowingTableParams{
+			ID:        uuid.New(),
+			CreatedAt: time.Now().UTC(),
+			UpdatedAt: time.Now().UTC(),
+			UserID:    user.ID,
+			FeedID:    feed.ID,
+		})
+	if err != nil {
+		return fmt.Errorf("couldn't create feed follow: %w", err)
+	}
+
+	fmt.Println("Feed follow created:")
+	printFeedFollow(ffRow.UserName, ffRow.FeedName)
 	return nil
+}
+
+func handler_following(s *state, cmd command, user database.User) error {
+	feeds, err := s.db.GetFollowingByUserID(context.Background(), user.ID)
+	if err != nil {
+		return nil
+	}
+	for _, f := range feeds {
+		fmt.Println(f.FeedName)
+	}
+
+	return nil
+}
+
+func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) error) func(*state, command) error {
+	return func(s *state, cmd command) error {
+		user, err := s.db.GetUser(context.Background(), s.cfg.Current_user_name)
+		if err != nil {
+			return err
+		}
+		err = handler(s, cmd, user)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}
 }

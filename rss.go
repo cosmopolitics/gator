@@ -42,10 +42,10 @@ func sanitizeOutRss(rss *RSSFeed) RSSFeed {
 	var items []RSSItem
 	for _, item := range rss.Channel.Item {
 		items = append(items, RSSItem{
-			Title: html.UnescapeString(item.Title),
+			Title:       html.UnescapeString(item.Title),
 			Description: html.UnescapeString(item.Description),
-			Link: item.Link,
-			PubDate: item.PubDate,
+			Link:        item.Link,
+			PubDate:     item.PubDate,
 		})
 	}
 	sRss.Channel.Item = items
