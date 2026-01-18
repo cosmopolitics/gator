@@ -47,6 +47,7 @@ func main() {
 	cmds.register("follow", middlewareLoggedIn(handler_follow))
 	cmds.register("following", middlewareLoggedIn(handler_following))
 	cmds.register("unfollow", middlewareLoggedIn(handler_unfollow))
+	cmds.register("browse", middlewareLoggedIn(handler_browse))
 
 	err = cmds.run(s, command{os.Args[1], os.Args[2:]})
 	if err != nil {

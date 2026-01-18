@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -104,28 +105,9 @@ func handler_aggregate(s *state, cmd command, user database.User) error {
 	ticker := time.NewTicker(downtime)
 	fmt.Printf("Collecting feeds every %s\n", downtime)
 	for ; ; <-ticker.C {
-		following_list, err := s.db.GetFollowingByUserName(context.Background(), user.Name)
+		err = scrapeFeed(s, user)
 		if err != nil {
 			return err
-		}
-		for _, ff_entry := range following_list {
-			feed, err := s.db.GetFeedById(context.Background(), ff_entry.FeedID)
-			if err != nil {
-				return nil
-			}
-			rss, err := fetchFeed(context.Background(), feed.Url)
-			if err != nil {
-				return fmt.Errorf("failed to fetch feed: %s", err)
-			}
-			err = s.db.MarkUpdated(context.Background(), feed.ID)
-			if err != nil {
-				return fmt.Errorf("failed to mark updated: %s", err)
-			}
-
-			fmt.Printf("\nChannel Title: %s\n", rss.Channel.Title)
-			for _, item := range rss.Channel.Item {
-				fmt.Printf("| %s\n", item.Title)
-			}
 		}
 	}
 }
@@ -186,11 +168,6 @@ func handler_feeds(s *state, cmd command) error {
 	return nil
 }
 
-func printFeedFollow(username, feedname string) {
-	fmt.Printf("* User:          %s\n", username)
-	fmt.Printf("* Feed:          %s\n", feedname)
-}
-
 func handler_follow(s *state, cmd command, user database.User) error {
 	if len(cmd.params) != 1 {
 		return fmt.Errorf("usage: %s <feed_url>", cmd.name)
@@ -230,21 +207,6 @@ func handler_following(s *state, cmd command, user database.User) error {
 	return nil
 }
 
-func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) error) func(*state, command) error {
-	return func(s *state, cmd command) error {
-		user, err := s.db.GetUser(context.Background(), s.cfg.Current_user_name)
-		if err != nil {
-			return err
-		}
-		err = handler(s, cmd, user)
-		if err != nil {
-			return err
-		}
-
-		return nil
-	}
-}
-
 func handler_unfollow(s *state, cmd command, user database.User) error {
 	if len(cmd.params) > 1 {
 		return fmt.Errorf("too many paramaters, usage: unfollow \"<feed url>\"")
@@ -264,5 +226,34 @@ func handler_unfollow(s *state, cmd command, user database.User) error {
 		return fmt.Errorf("failed to unfollow: %s", err)
 	}
 
+	return nil
+}
+
+func handler_browse(s *state, cmd command, user database.User) error {
+	params := database.GetUsersPostsParams{
+		UserID: user.ID,
+	}
+	if len(cmd.params) == 1 {
+		v, err := strconv.ParseInt(cmd.params[0], 10, 32)
+		if err != nil {
+			return err
+		}
+		params.Column2 = int32(v)
+	}
+	posts, err := s.db.GetUsersPosts(context.Background(), params)
+	if err != nil {
+		return fmt.Errorf("failed to get your posts: %s", err)
+	}
+
+	for _, post := range posts {
+		fn, err := s.db.GetFeedById(context.Background(), post.FeedID)
+		if err != nil {
+			return nil
+		}
+
+		fmt.Printf("\n* %s (%s)\n", post.Title, fn.Name)
+		fmt.Printf("| date: %s\n", post.PublishedAt)
+		fmt.Printf("| url: %s\n", post.Url)
+	}
 	return nil
 }

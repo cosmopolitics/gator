@@ -1,3 +1,4 @@
 .direnv
 rss_aggregator
 internal/database/
+log.txt
