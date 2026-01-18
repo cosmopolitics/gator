@@ -36,4 +36,3 @@ func (c *commands) run(s *state, cmd command) error {
 func (c *commands) register(name string, f func(s *state, cmd command) error) {
 	c.cmds[name] = f
 }
-

@@ -17,14 +17,13 @@
       in {
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
-            go
             bootdev-cli
+            go
             gopls
 
-            sqls
             postgresql
             goose
-            sleek
+            sqlfluff
           ];
         };
 

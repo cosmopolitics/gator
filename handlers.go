@@ -93,15 +93,41 @@ func handler_users(s *state, cmd command) error {
 	return nil
 }
 
-func handler_aggregate(s *state, cmd command) error {
-	const furl = "https://www.wagslane.dev/index.xml"
-	rss, err := fetchFeed(context.Background(), furl)
+func handler_aggregate(s *state, cmd command, user database.User) error {
+	if len(cmd.params) != 1 {
+		return fmt.Errorf("Usage: agg <time_between_pings>")
+	}
+	downtime, err := time.ParseDuration(cmd.params[0])
 	if err != nil {
 		return err
 	}
-	fmt.Println(*rss)
+	ticker := time.NewTicker(downtime)
+	fmt.Printf("Collecting feeds every %s\n", downtime)
+	for ; ; <-ticker.C {
+		following_list, err := s.db.GetFollowingByUserName(context.Background(), user.Name)
+		if err != nil {
+			return err
+		}
+		for _, ff_entry := range following_list {
+			feed, err := s.db.GetFeedById(context.Background(), ff_entry.FeedID)
+			if err != nil {
+				return nil
+			}
+			rss, err := fetchFeed(context.Background(), feed.Url)
+			if err != nil {
+				return fmt.Errorf("failed to fetch feed: %s", err)
+			}
+			err = s.db.MarkUpdated(context.Background(), feed.ID)
+			if err != nil {
+				return fmt.Errorf("failed to mark updated: %s", err)
+			}
 
-	return nil
+			fmt.Printf("\nChannel Title: %s\n", rss.Channel.Title)
+			for _, item := range rss.Channel.Item {
+				fmt.Printf("| %s\n", item.Title)
+			}
+		}
+	}
 }
 
 func handler_addfeed(s *state, cmd command, user database.User) error {
@@ -125,7 +151,7 @@ func handler_addfeed(s *state, cmd command, user database.User) error {
 		return fmt.Errorf("failed to add feed to db ;-; :: %s", err)
 	}
 
-		_, err = s.db.AddToFollowingTable(context.Background(), 
+	_, err = s.db.AddToFollowingTable(context.Background(),
 		database.AddToFollowingTableParams{
 			ID:        uuid.New(),
 			CreatedAt: time.Now().UTC(),
@@ -175,7 +201,7 @@ func handler_follow(s *state, cmd command, user database.User) error {
 		return fmt.Errorf("couldn't get feed: %w", err)
 	}
 
-	ffRow, err := s.db.AddToFollowingTable(context.Background(), 
+	ffRow, err := s.db.AddToFollowingTable(context.Background(),
 		database.AddToFollowingTableParams{
 			ID:        uuid.New(),
 			CreatedAt: time.Now().UTC(),
@@ -193,7 +219,7 @@ func handler_follow(s *state, cmd command, user database.User) error {
 }
 
 func handler_following(s *state, cmd command, user database.User) error {
-	feeds, err := s.db.GetFollowingByUserID(context.Background(), user.ID)
+	feeds, err := s.db.GetFollowingByUserName(context.Background(), user.Name)
 	if err != nil {
 		return nil
 	}
@@ -237,6 +263,6 @@ func handler_unfollow(s *state, cmd command, user database.User) error {
 	if err != nil {
 		return fmt.Errorf("failed to unfollow: %s", err)
 	}
-	
+
 	return nil
 }

@@ -1,4 +1,4 @@
-package main   
+package main
 
 import (
 	"database/sql"
@@ -41,8 +41,8 @@ func main() {
 	cmds.register("register", handler_register)
 	cmds.register("reset", handler_reset)
 	cmds.register("users", handler_users)
-	cmds.register("agg", handler_aggregate)
 	cmds.register("feeds", handler_feeds)
+	cmds.register("agg", middlewareLoggedIn(handler_aggregate))
 	cmds.register("addfeed", middlewareLoggedIn(handler_addfeed))
 	cmds.register("follow", middlewareLoggedIn(handler_follow))
 	cmds.register("following", middlewareLoggedIn(handler_following))
